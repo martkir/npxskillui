@@ -29,20 +29,79 @@ Open the output folder, type `claude`, and ask Claude to build your UI. It alrea
 
 ---
 
-## Install
+## Install this fork
+
+This fork adds native Codex output to upstream SkillUI. Install it from source;
+`npm install -g skillui` still installs the upstream package without these options.
 
 ```bash
-npm install -g skillui
+git clone https://github.com/martkir/npxskillui.git
+cd npxskillui
+npm ci
+npm run build
+node dist/cli.js --help
 ```
 
-> Requires **Node.js 18+**
+Requires Node.js 18+. Use `node /path/to/npxskillui/dist/cli.js` from another
+working directory, or optionally run `npm link` to expose the `skillui` command.
+For ultra extraction outside a managed sandbox, install Playwright's browser with
+`npx playwright install chromium`. Follow your sandbox's browser policy when running inside one.
 
-For **ultra mode** (full visual extraction with Playwright):
+## Codex support
 
 ```bash
-npm install playwright
-npx playwright install chromium
+# Generate a portable skill and install it into an existing project
+node dist/cli.js --url https://linear.app --target codex --install-to /path/to/project
+
+# Extract a local codebase instead
+node dist/cli.js --dir /path/to/source --target codex --out ./design-systems
+
+# Generate independent Claude and Codex artifacts
+node dist/cli.js --url https://linear.app --target both
 ```
+
+The default target remains `claude`. Select `--target codex` explicitly for Codex.
+The generated `<name>-codex-skill/` contains `SKILL.md`, `agents/openai.yaml`,
+`references/DESIGN.md`, `references/SOURCE.md`, and JSON tokens. Screenshots,
+detailed ultra references, and fonts are included when available. The core skill
+loads detailed references only when needed and asks Codex to preserve the target
+application's behavior during visual changes.
+
+`--install-to <existing-project>` copies the complete skill to
+`<existing-project>/.agents/skills/<name>-design/` without changing `AGENTS.md`.
+Alternatively, `--install-user` installs under `~/.agents/skills/`. These flags
+are mutually exclusive and require `--target codex` or `--target both`. Existing
+installations are preserved unless `--force` is supplied. Reusing the same
+`--out` and name regenerates the portable Codex output folder.
+
+Start Codex in the target project and ask:
+
+```text
+Use $linear-design to apply the extracted design language while preserving functionality.
+```
+
+With Codex selected, `--format` and `--no-skill` only control the legacy Claude
+output; a native Codex skill is always generated. URL, directory, and repository
+inputs use the same extraction engine as upstream. Ultra extraction still uses
+upstream's Playwright browser behavior; this fork does not add Chrome/CDP options.
+
+### Development checks
+
+```bash
+npm test
+npm run typecheck
+```
+
+Tests cover real CLI directory/repository extraction, both output targets, project
+and user installation, overwrite handling, metadata, tokens, and copied visual
+references. They do not launch browsers. Test installation folders use unique
+names and are removed afterward.
+
+### Attribution
+
+Codex support is adapted from [bilikenes/npxskillui](https://github.com/bilikenes/npxskillui),
+commit `8e619dc`, preserved with its original authorship. This repository is forked
+directly from [amaancoderx/npxskillui](https://github.com/amaancoderx/npxskillui).
 
 ---
 

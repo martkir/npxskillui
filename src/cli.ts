@@ -76,11 +76,11 @@ program
     const target = opts.url || opts.dir || opts.repo || '';
     showMissionBrief(opts.mode || 'default', target, path.resolve(opts.out));
 
+    let temporaryExtractionDir: string | undefined;
     try {
       let profile: DesignProfile;
       let screenshotPath: string | null = null;
       let extractionDir: string | undefined;
-      let temporaryExtractionDir: string | undefined;
 
       const outputDir = path.resolve(opts.out);
       fs.mkdirSync(outputDir, { recursive: true });
@@ -241,8 +241,6 @@ program
         }
       }
 
-      if (temporaryExtractionDir) fs.rmSync(temporaryExtractionDir, { recursive: true, force: true });
-
       showResults({
         profile,
         animations: ultraAnimations ?? undefined,
@@ -258,7 +256,9 @@ program
 
     } catch (err: any) {
       console.error(`\n  Error: ${err.message || err}\n`);
-      process.exit(1);
+      process.exitCode = 1;
+    } finally {
+      if (temporaryExtractionDir) fs.rmSync(temporaryExtractionDir, { recursive: true, force: true });
     }
   });
 

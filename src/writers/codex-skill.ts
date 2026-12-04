@@ -64,8 +64,11 @@ export function normalizeCodexSkillName(name: string): string {
   const normalized = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `${normalized || 'extracted-design'}-design`;
+    .replace(/^-+|-+$/g, '')
+    .replace(/-design$/, '')
+    .slice(0, 57)
+    .replace(/-+$/, '');
+  return `${normalized || 'extracted'}-design`;
 }
 
 function copyVisualArtifacts(workingDir: string | undefined, skillDir: string): void {
@@ -124,18 +127,21 @@ function generateSourceMd(profile: DesignProfile, source: CodexSource, skillDir:
 }
 
 function generateOpenAiYaml(projectName: string, skillName: string): string {
-  return `interface:\n  display_name: ${JSON.stringify(`${projectName} Design`)}\n  short_description: ${JSON.stringify(`Apply the extracted ${projectName} design system`)}\n  default_prompt: ${JSON.stringify(`Use $${skillName} to adapt the current frontend to the extracted ${projectName} design language while preserving application functionality.`)}\n\npolicy:\n  allow_implicit_invocation: true\n`;
+  return `interface:\n  display_name: ${JSON.stringify(`${projectName} Design`)}\n  short_description: ${JSON.stringify("Apply an extracted design system to frontend UI")}\n  default_prompt: ${JSON.stringify(`Use $${skillName} to adapt the current frontend to the extracted ${projectName} design language while preserving application functionality.`)}\n\npolicy:\n  allow_implicit_invocation: true\n`;
 }
 
 function generateCodexSkillMd(profile: DesignProfile, skillName: string, skillDir: string): string {
   const refs = new Set(fs.existsSync(path.join(skillDir, 'references')) ? fs.readdirSync(path.join(skillDir, 'references')) : []);
   const hasVisuals = fs.existsSync(path.join(skillDir, 'assets', 'screens'));
+  const hasScreenshots = fs.existsSync(path.join(skillDir, 'assets', 'screenshots'));
   const name = profile.projectName || 'extracted';
   const description = `Apply the extracted ${name} design system when building or refactoring frontend UI. Use for visual design, components, typography, spacing, colors, layout, responsive behavior, interactions, or motion following the ${name} visual language. Do not use for backend-only tasks, database migrations, or unrelated infrastructure changes.`;
   const optionalReferences = [
     refs.has('INTERACTIONS.md') ? '- For hover, focus, and interaction work, read `references/INTERACTIONS.md`.' : '',
     refs.has('ANIMATIONS.md') ? '- For animated interfaces, read `references/ANIMATIONS.md`.' : '',
-    (refs.has('VISUAL_GUIDE.md') || hasVisuals) ? '- For high visual fidelity, inspect `references/VISUAL_GUIDE.md` when present and `assets/screens/`.' : '',
+    refs.has('VISUAL_GUIDE.md') ? '- For high visual fidelity, read `references/VISUAL_GUIDE.md`.' : '',
+    hasVisuals ? '- Inspect captured page and scroll screenshots in `assets/screens/`.' : '',
+    hasScreenshots ? '- Inspect the homepage reference in `assets/screenshots/`.' : '',
   ].filter(Boolean).join('\n');
   const componentReference = refs.has('COMPONENTS.md')
     ? '- Read `references/COMPONENTS.md` before modifying or creating reusable components.\n'
